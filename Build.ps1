@@ -9,6 +9,6 @@ $cecil=Join-Path $CecilPackagePath 'lib\net40\Mono.Cecil.dll'
 $refs=@('mscorlib.dll','UnityEngine.CoreModule.dll','UnityEngine.PhysicsModule.dll') | ForEach-Object { "/reference:$(Join-Path $md $_)" }
 & $csc /nologo /target:library /nostdlib+ /optimize+ "/out:$(Join-Path $PSScriptRoot 'FariwalkCamera.dll')" @refs (Join-Path $PSScriptRoot 'src\FariwalkCamera.cs')
 if($LASTEXITCODE -ne 0){throw 'Camera helper build failed'}
-& $csc /nologo /optimize+ "/out:$(Join-Path $PSScriptRoot 'FariwalkFPS.exe')" "/r:$cecil" (Join-Path $PSScriptRoot 'src\FariwalkFPS.cs')
+& $csc /nologo /optimize+ "/out:$(Join-Path $PSScriptRoot 'FariwalkFPS.exe')" "/r:$cecil" (Join-Path $PSScriptRoot 'src\FariwalkFPS.cs') (Join-Path $PSScriptRoot 'src\DialoguePatch.cs')
 if($LASTEXITCODE -ne 0){throw 'Installer build failed'}
 Copy-Item -LiteralPath $cecil -Destination $PSScriptRoot -Force

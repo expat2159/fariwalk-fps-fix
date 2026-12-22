@@ -10,6 +10,8 @@ using Mono.Cecil;
 using Mono.Cecil.Cil;
 class Program {
     const string Game="Fariwalk - The Prelude", Camera="Assembly-CSharp-firstpass.dll", Sword="Assembly-UnityScript.dll", Helper="FariwalkCamera.dll";
+    const string Dialogue="Assembly-UnityScript-firstpass.dll";
+    const string DialogueOrig="94C2D0D0C3BBB0F386520FD71208BE40B3471E84C37F28A627BBB42574E8905D";
     const string CamOrig="1B7B08676445DCF050F6FF217F434BA1E412A3464A0846CA028560958660AAA8";
     const string SwordOrig="19F30A3400D1513337BD0B967231680B819927FE9A5D76505C76BD7B3720E245";
     const string Suffix=".fariwalkfps-original", Receipt="FariwalkFPS-installed.txt";
@@ -41,62 +43,79 @@ class Program {
             string g=Path.GetFullPath(args.Length==2?args[1]:FindGame());
             Need(File.Exists(Path.Combine(g,Game+".exe")),"Not a Fariwalk installation: "+g);
             string d=Path.Combine(g,Game+"_Data","Managed");
-            string c=Path.Combine(d,Camera), s=Path.Combine(d,Sword), h=Path.Combine(d,Helper), receipt=Path.Combine(d,Receipt);
+            string h=Path.Combine(d,Helper), receipt=Path.Combine(d,Receipt);
+            var names=new[]{Camera,Sword,Dialogue};
+            var originals=new[]{CamOrig,SwordOrig,DialogueOrig};
+            var files=names.Select(n=>Path.Combine(d,n)).ToArray();
             Console.WriteLine(g);
-            Need(File.Exists(c)&&File.Exists(s),"Game files not found.");
+            Need(files.All(File.Exists),"Game files not found.");
             if(File.Exists(receipt)){
                 var hashes=File.ReadAllLines(receipt);
-                Need(hashes.Length==3 && File.Exists(h) && Hash(c)==hashes[0] && Hash(s)==hashes[1] && Hash(h)==hashes[2],"Installed files changed. No changes were made. See Recovery in README.");
-                Need(File.Exists(c+Suffix) && File.Exists(s+Suffix) && Hash(c+Suffix)==CamOrig && Hash(s+Suffix)==SwordOrig,"Original backups missing or changed. See Recovery in README.");
-                if(op!="rollback"){Console.WriteLine("Both fixes already installed.");return 0;}
+                bool legacy=hashes.Length==3;
+                int count=legacy?2:3;
+                Need((legacy||hashes.Length==4) && File.Exists(h) && Hash(h)==hashes[count] &&
+                    Enumerable.Range(0,count).All(i=>Hash(files[i])==hashes[i]),
+                    "Installed files changed. No changes were made. See Recovery in README.");
+                Need(Enumerable.Range(0,count).All(i=>File.Exists(files[i]+Suffix) && Hash(files[i]+Suffix)==originals[i]),
+                    "Original backups missing or changed. See Recovery in README.");
+                if(op!="rollback"){
+                    Console.WriteLine(legacy?"v0.1.0 installed. Run Rollback.cmd before installing v0.2.0.":"All three fixes already installed.");
+                    return legacy && op=="install"?1:0;
+                }
                 Inactive(op,g);
                 string temp=Path.Combine(d,"FariwalkFPS-rollback-"+Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(temp);
-                bool cDone=false,sDone=false;
+                int done=0;
                 try{
-                    File.Copy(c+Suffix,Path.Combine(temp,Camera)); File.Copy(s+Suffix,Path.Combine(temp,Sword));
-                    File.Replace(Path.Combine(temp,Camera),c,Path.Combine(temp,"modified-camera")); cDone=true;
-                    File.Replace(Path.Combine(temp,Sword),s,Path.Combine(temp,"modified-sword")); sDone=true;
-                    Need(Hash(c)==CamOrig && Hash(s)==SwordOrig,"Rollback verification failed.");
-                    // Keep the remaining files recoverable until both replacements are verified.
+                    for(int i=0;i<count;i++)File.Copy(files[i]+Suffix,Path.Combine(temp,names[i]));
+                    for(int i=0;i<count;i++){
+                        File.Replace(Path.Combine(temp,names[i]),files[i],Path.Combine(temp,"modified-"+names[i]));
+                        done++;
+                    }
+                    Need(Enumerable.Range(0,count).All(i=>Hash(files[i])==originals[i]),"Rollback verification failed.");
                     File.Move(h,Path.Combine(temp,Helper));
                     File.Move(receipt,Path.Combine(temp,Receipt));
                 } catch {
                     if(File.Exists(Path.Combine(temp,Helper))&&!File.Exists(h))File.Move(Path.Combine(temp,Helper),h);
-                    if(sDone)File.Replace(Path.Combine(temp,"modified-sword"),s,null);
-                    if(cDone)File.Replace(Path.Combine(temp,"modified-camera"),c,null);
+                    for(int i=done-1;i>=0;i--)File.Replace(Path.Combine(temp,"modified-"+names[i]),files[i],null);
                     throw;
                 }
+                for(int i=0;i<count;i++)File.Delete(files[i]+Suffix);
                 Directory.Delete(temp,true);
-                File.Delete(c+Suffix); File.Delete(s+Suffix);
-                Console.WriteLine("Both original game files restored."); return 0;
+                Console.WriteLine(legacy?"Both v0.1.0 originals restored.":"All three original game files restored."); return 0;
             }
-            Need(!File.Exists(c+Suffix)&&!File.Exists(s+Suffix)&&!File.Exists(h),"Other patch or partial install found. No changes were made. See Recovery in README.");
-            Need(Hash(c)==CamOrig && Hash(s)==SwordOrig,"Unsupported or modified game build. No changes were made.");
+            Need(!files.Any(f=>File.Exists(f+Suffix))&&!File.Exists(h),"Other patch or partial install found. No changes were made. See Recovery in README.");
+            Need(files.Select(Hash).SequenceEqual(originals),"Unsupported or modified game build. No changes were made. See Recovery in README.");
             if(op=="check"){Console.WriteLine("Compatible: unmodified Windows Steam build of v1.6.");return 0;}
-            Need(op=="install","Neither fix is installed by this patcher.");
+            Need(op=="install","No fixes are installed by this patcher.");
             Inactive(op,g);
             string sourceHelper=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,Helper);
             Need(File.Exists(sourceHelper),"Missing bundled camera helper. Extract the complete archive.");
             string scratch=Path.Combine(d,"FariwalkFPS-stage-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(scratch);
-            bool cx=false,sx=false,hx=false;
+            int installed=0;
+            bool hx=false;
             try {
-                string pc=Path.Combine(scratch,Camera), ps=Path.Combine(scratch,Sword), ph=Path.Combine(scratch,Helper), pr=Path.Combine(scratch,Receipt);
-                PatchCam(c,sourceHelper,pc); PatchSword(s,ps); File.Copy(sourceHelper,ph);
-                var hashes=new[]{Hash(pc),Hash(ps),Hash(ph)};File.WriteAllLines(pr,hashes);
-                Inactive(op,g);Need(Hash(c)==CamOrig && Hash(s)==SwordOrig,"Game files changed during preparation.");
+                var stage=names.Select(n=>Path.Combine(scratch,n)).ToArray();
+                string ph=Path.Combine(scratch,Helper), pr=Path.Combine(scratch,Receipt);
+                File.Copy(sourceHelper,ph);
+                PatchCam(files[0],ph,stage[0]); PatchSword(files[1],stage[1]); DialoguePatch.Apply(files[2],stage[2]);
+                var hashes=stage.Select(Hash).Concat(new[]{Hash(ph)}).ToArray();File.WriteAllLines(pr,hashes);
+                Inactive(op,g);Need(files.Select(Hash).SequenceEqual(originals),"Game files changed during preparation.");
                 File.Move(ph,h);hx=true;
-                File.Replace(pc,c,c+Suffix);cx=true;File.Replace(ps,s,s+Suffix);sx=true;
-                Need(Hash(c)==hashes[0]&&Hash(s)==hashes[1]&&Hash(h)==hashes[2]&& Hash(c+Suffix)==CamOrig&&Hash(s+Suffix)==SwordOrig,"Installation verification failed.");
+                for(int i=0;i<files.Length;i++){
+                    File.Replace(stage[i],files[i],files[i]+Suffix);
+                    installed++;
+                }
+                Need(files.Concat(new[]{h}).Select(Hash).SequenceEqual(hashes) &&
+                    files.Select(f=>Hash(f+Suffix)).SequenceEqual(originals),"Installation verification failed.");
                 File.Move(pr,receipt);
             } catch {
-                if(sx)File.Replace(s+Suffix,s,null);
-                if(cx)File.Replace(c+Suffix,c,null);
+                for(int i=installed-1;i>=0;i--)File.Replace(files[i]+Suffix,files[i],null);
                 if(hx)File.Delete(h);
                 throw;
             } finally {try {Directory.Delete(scratch,true);}catch(IOException){}}
-            Console.WriteLine("Installed both fixes. Start the game in Steam."); return 0;
+            Console.WriteLine("Installed all three fixes. Press Enter to advance dialogue. Start the game in Steam."); return 0;
         } catch(Exception e){Console.Error.WriteLine(e.Message);return 1;}
     }
     static void PatchCam(string input,string helper,string output){
