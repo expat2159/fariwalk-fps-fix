@@ -1,4 +1,28 @@
-# Fariwalk: The Prelude | Community patch for Windows
+# Неофициальный патч для Fariwalk: The Prelude
+
+[English ↓](#english)
+
+Для **Steam-версии 1.6 на Windows**. Игра должна быть установлена. Оригинальных файлов игры в архиве нет.
+
+- **Катана:** удары по дереву засчитываются и на высоком FPS.
+- **Камера:** боковое движение стало плавнее. Столкновения и чувствительность мыши не меняются.
+- **Диалоги (новое в v0.2.0):** **Enter** или **Enter на цифровом блоке** пропускает текущую реплику. Варианты ответа по-прежнему нужно выбрать вручную.
+
+## Установка и откат
+
+1. Закрой игру. Если установлен **v0.1.0**, сначала запусти **Rollback.cmd**. Подойдёт скрипт из любой из этих двух версий.
+2. Скачай [ZIP для Windows](https://github.com/expat2159/fariwalk-fps-fix/releases/latest), не «Source code», и распакуй его целиком.
+3. Запусти **Install.cmd**, затем открой игру через Steam как обычно.
+
+Для отмены закрой игру и запусти **Rollback.cmd**. Установщик проверяет версию файлов, сохраняет оригиналы и не трогает сохранения. Если версия не подходит или в игре уже есть ручной патч, установщик ничего не меняет. Как восстановить исходные файлы, описано в разделе [Recovery](#recovery).
+
+Все три изменения по отдельности проверены в игре, а установка и откат полного набора проверены на копиях оригинальных файлов. Другие сборки и платформы не проверялись.
+
+---
+
+## English
+
+### Fariwalk: The Prelude | Community patch for Windows
 
 Unofficial patch for the tested **Steam Windows build of version 1.6**. Requires the installed game. The archive contains no game files or assets.
 
@@ -26,5 +50,3 @@ If a manual patch or another mod is already installed, restore the original file
 `src/FariwalkFPS.cs` contains the installer, `src/FariwalkCamera.cs` the camera helper, and `src/DialoguePatch.cs` the Enter patch. `Build.ps1` takes the installed game folder and extracted Mono.Cecil NuGet folder. `Mono.Cecil.dll` is the net40 build of Mono.Cecil 0.11.6; see `Mono.Cecil.LICENSE.txt`. The camera helper references Unity assemblies without embedding them.
 
 All three changes were tested in-game individually. The combined installer and rollback were tested against copies of the original Steam files. Other builds and platforms are untested. This is not an official AIHASTO or Volens Nolens Games release.
-
-[Инструкция на русском](README.ru.md)
