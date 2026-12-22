@@ -12,7 +12,7 @@
 
 ### Установка и откат
 
-1. Закрой игру. Если установлен **v0.1.0**, сначала запусти **Rollback.cmd**. Для отката подойдёт скрипт из любой из этих двух версий.
+1. Закрой игру. Если установлен **v0.1.0** или **v0.2.0**, новый установщик обновит его сам, без ручного отката.
 2. Скачай [ZIP для Windows](https://github.com/expat2159/fariwalk-fps-fix/releases/latest), не архив «Source code» от GitHub, и распакуй его целиком.
 3. Запусти **Install.cmd**, затем открой игру через Steam как обычно.
 
@@ -43,7 +43,7 @@ Unofficial patch for the tested **Steam Windows build of version 1.6**. Requires
 
 ### Install / roll back
 
-1. Close the game. If you have **v0.1.0**, run **Rollback.cmd** first (either version can roll it back).
+1. Close the game. If **v0.1.0** or **v0.2.0** is already installed, the new installer upgrades it directly; no manual rollback is needed.
 2. Download [the Windows ZIP](https://github.com/expat2159/fariwalk-fps-fix/releases/latest), not GitHub’s “Source code” archive, and extract the entire ZIP.
 3. Run **Install.cmd** and launch the game normally through Steam.
 
